@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTA 6.1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: "Trebuchet MS", "Gill Sans", sans-serif;
+    color: #fff;
+    background: linear-gradient(180deg, #1a0533 0%, #6b1a6b 35%, #ff4f7b 65%, #ffb347 100%);
+    overflow-x: hidden;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .sun {
+    position: fixed; left: 50%; bottom: 18vh; width: 340px; height: 340px; transform: translateX(-50%);
+    border-radius: 50%;
+    background: repeating-linear-gradient(180deg, #ffe66d 0 22px, transparent 22px 30px);
+    opacity: .35; z-index: 0; pointer-events: none;
+  }
+  .palms { position: fixed; bottom: 0; width: 100%; font-size: 90px; display: flex; justify-content: space-between; padding: 0 2vw; z-index: 0; opacity: .8; pointer-events: none; filter: brightness(0); }
+  .hud {
+    position: fixed; top: 16px; right: 24px; z-index: 5; text-align: right;
+    font-weight: 900; text-shadow: 2px 2px 0 #000;
+  }
+  .stars { font-size: 34px; letter-spacing: 4px; }
+  .star { color: rgba(255,255,255,.25); }
+  .star.on { color: #ffd23f; animation: flash .4s ease 3; }
+  @keyframes flash { 50% { color: #fff; transform: scale(1.3);} }
+  .score { font-size: 18px; color: #7CFC9A; margin-top: 4px; }
+  main { position: relative; z-index: 2; width: min(760px, 92vw); margin-top: 90px; margin-bottom: 140px; }
+  h1.logo {
+    font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif;
+    font-size: clamp(64px, 14vw, 140px); font-weight: 900; font-style: italic; text-align: center; line-height: .9;
+    background: linear-gradient(180deg, #ff9ad5, #ff4f7b 50%, #ffb347);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 3px #1a0533; filter: drop-shadow(6px 6px 0 #1a0533);
+  }
+  .tag { text-align: center; font-size: 20px; margin: 18px 0 28px; text-shadow: 2px 2px 0 #000; }
+  .card {
+    background: rgba(15, 5, 30, .82); border: 3px solid #ff4f7b; border-radius: 6px;
+    padding: 28px; box-shadow: 8px 8px 0 #1a0533;
+  }
+  .label { color: #ffd23f; font-weight: 900; letter-spacing: 3px; font-size: 14px; text-transform: uppercase; }
+  .incident-title, .banner { font-family: Impact, "Arial Narrow Bold", sans-serif; letter-spacing: 1px; }
+  .incident-title { font-size: 28px; font-weight: 900; font-style: italic; margin: 8px 0 12px; }
+  .incident-desc { font-family: "Courier New", monospace; background: #000; color: #7CFC9A; padding: 14px; border-radius: 4px; font-size: 15px; line-height: 1.5; white-space: pre-line; }
+  .options { display: grid; gap: 12px; margin-top: 20px; }
+  button {
+    font: inherit; cursor: pointer; border: none; text-align: left;
+    background: #2b0f4a; color: #fff; padding: 16px 18px; font-size: 17px; font-weight: 700;
+    border: 2px solid rgba(255,255,255,.25); transform: skewX(-6deg); transition: transform .1s, background .1s;
+  }
+  button:hover:not(:disabled) { background: #ff4f7b; border-color: #fff; transform: skewX(-6deg) translateX(6px); }
+  button:disabled { cursor: default; opacity: .6; }
+  button.correct { background: #1f8a4c; border-color: #7CFC9A; opacity: 1; }
+  button.wrong { background: #a3122f; border-color: #fff; opacity: 1; }
+  .big {
+    display: block; margin: 24px auto 0; text-align: center; font-size: 22px; font-weight: 900; font-style: italic;
+    background: #ffd23f; color: #1a0533; border: none; padding: 14px 36px; box-shadow: 5px 5px 0 #1a0533; text-transform: uppercase;
+  }
+  .big:hover:not(:disabled) { background: #fff; transform: skewX(-6deg) translateY(-2px); }
+  .feedback { margin-top: 18px; padding: 14px; border-radius: 4px; font-size: 16px; line-height: 1.5; display: none; }
+  .feedback.ok { background: rgba(31,138,76,.3); border: 2px solid #7CFC9A; display: block; }
+  .feedback.ko { background: rgba(163,18,47,.35); border: 2px solid #ff6b6b; display: block; }
+  .banner {
+    text-align: center; font-size: clamp(48px, 10vw, 96px); font-weight: 900; font-style: italic; text-transform: uppercase;
+    text-shadow: 5px 5px 0 #000; margin-bottom: 12px;
+  }
+  .banner.win { color: #ffd23f; }
+  .banner.lose { color: #ff3b3b; }
+  .center { text-align: center; font-size: 19px; line-height: 1.6; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="sun"></div>
+  <div class="palms"><span>🌴</span><span>🌴</span><span>🌴</span><span>🌴</span></div>
+
+  <div class="hud hidden" id="hud">
+    <div class="stars" id="stars"></div>
+    <div class="score" id="score"></div>
+  </div>
+
+  <main>
+    <section id="title">
+      <h1 class="logo">GTA 6.1</h1>
+      <p class="tag">You're the on-call DevOps engineer. Prod is on fire. 🔥</p>
+      <div class="card center">
+        Fix <b>3 incidents</b> to pass the mission.<br>
+        Each wrong fix adds a <span style="color:#ffd23f">★ wanted star</span>.<br>
+        Reach <b>3 stars</b> and you're <b style="color:#ff3b3b">WASTED</b>.
+        <button class="big" id="startBtn">Start shift</button>
+      </div>
+    </section>
+
+    <section id="game" class="hidden">
+      <div class="card">
+        <div class="label" id="roundLabel"></div>
+        <div class="incident-title" id="incTitle"></div>
+        <div class="incident-desc" id="incDesc"></div>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="big hidden" id="nextBtn">Next incident</button>
+      </div>
+    </section>
+
+    <section id="end" class="hidden">
+      <div class="banner" id="endBanner"></div>
+      <div class="card center">
+        <p id="endText"></p>
+        <button class="big" id="againBtn">Play again</button>
+      </div>
+    </section>
+  </main>
+
+<script>
+const INCIDENTS = [
+  { t: "Disk full on db-01", d: "ALERT: /var on db-01 at 100%.\nPostgres refusing writes. du shows 80GB in /var/log/postgresql.",
+    ok: "Rotate/compress old logs and set up logrotate", bad: ["Reboot the server", "Drop the biggest table"],
+    why: "The logs are eating the disk. Cleaning them and adding rotation frees space now and prevents a repeat." },
+  { t: "SSL certificate expired", d: "Users report 'Your connection is not private'.\nopenssl: notAfter=yesterday 23:59 UTC.",
+    ok: "Renew the cert and automate renewal (e.g. cert-manager / certbot)", bad: ["Tell users to click 'Proceed anyway'", "Switch the site to plain HTTP"],
+    why: "Renewal fixes it now; automation stops it from happening again." },
+  { t: "Pods in CrashLoopBackOff", d: "kubectl get pods → api-7f9c  0/1  CrashLoopBackOff  (14 restarts)\nStarted right after the last deploy.",
+    ok: "Check kubectl logs, then roll back the bad deploy", bad: ["Scale replicas to 50", "Delete the namespace and recreate it"],
+    why: "Logs tell you why it crashes; rolling back restores service while you fix forward." },
+  { t: "Memory leak after release", d: "api memory grows ~200MB/hour since v2.4.0.\nOOMKilled every ~6 hours.",
+    ok: "Roll back to v2.3 and profile the heap to find the leak", bad: ["Double the memory limit forever", "Disable the OOM killer"],
+    why: "More RAM only delays the crash. Roll back, then find the leak with a heap profile." },
+  { t: "DNS not resolving", d: "curl: Could not resolve host: api.shop.com\nA record was edited 10 min ago.",
+    ok: "Check the DNS record change and revert it", bad: ["Hardcode the IP in every client", "Restart all the app servers"],
+    why: "Someone just changed the record. Revert it; TTLs will propagate the fix." },
+  { t: "Database connection pool exhausted", d: "ERROR: remaining connection slots are reserved\nApp threads stuck waiting for a DB connection.",
+    ok: "Find long-running/leaked connections and fix pool limits", bad: ["Set max_connections to 100000", "Restart the database every hour"],
+    why: "Leaked or idle-in-transaction connections hog slots. Kill them and size the pool correctly." },
+  { t: "CPU at 100% on web tier", d: "All web nodes at 100% CPU.\nTraffic is 10x normal from a single IP range.",
+    ok: "Rate-limit / block the abusive IPs at the WAF or load balancer", bad: ["Buy bigger servers immediately", "Turn off the website"],
+    why: "It's abusive traffic, not real load. Block it at the edge." },
+  { t: "Secret leaked on GitHub", d: "Secret scanning alert: AWS key pushed to a public repo 5 minutes ago.",
+    ok: "Revoke and rotate the key, then check CloudTrail for misuse", bad: ["Delete the commit and hope nobody saw it", "Make the repo private and move on"],
+    why: "Once it's pushed, assume it's compromised. Rotate first, then audit." },
+  { t: "Cron job running twice", d: "Customers got charged twice.\nBilling cron now runs on 2 replicas after scaling.",
+    ok: "Add a distributed lock / run the job as a single scheduled Job", bad: ["Scale back to 1 replica forever", "Ask customers to ignore the second charge"],
+    why: "Scheduled work needs a single runner or a lock, whatever the replica count." },
+  { t: "Slow page after migration", d: "/orders went from 80ms to 9s after the DB migration.\nEXPLAIN shows Seq Scan on orders (40M rows).",
+    ok: "Recreate the missing index on the filtered column", bad: ["Add more app servers", "Cache the page for 24 hours"],
+    why: "The migration dropped an index. Put it back and the query plan goes back to an index scan." },
+  { t: "Queue backlog growing", d: "RabbitMQ: 2M messages ready, consumers at 0.\nWorker deployment shows 0/5 ready.",
+    ok: "Fix and restart the worker deployment so consumers drain the queue", bad: ["Purge the queue", "Increase the queue size limit"],
+    why: "No consumers means nothing is draining. Bring the workers back; purging loses data." },
+  { t: "Clock drift breaks auth", d: "JWT errors: 'token used before issued'.\nnode-3 clock is 7 minutes ahead.",
+    ok: "Fix NTP/chrony sync on the node", bad: ["Extend token lifetime to 1 week", "Disable token validation"],
+    why: "Auth tokens depend on correct time. Fix time sync instead of weakening security." },
+];
+
+const MAX_STARS = 3, WIN_AT = 3;
+let stars, solved, deck, current;
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function show(id) { ["title", "game", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id)); }
+
+function renderHud(flashIndex = -1) {
+  $("stars").innerHTML = Array.from({ length: MAX_STARS }, (_, i) =>
+    `<span class="star ${i < stars ? "on" : ""}" ${i === flashIndex ? "" : 'style="animation:none"'}>★</span>`).join("");
+  $("score").textContent = `Incidents fixed: ${solved}/${WIN_AT}`;
+}
+
+function start() {
+  stars = 0; solved = 0; deck = shuffle([...INCIDENTS]);
+  $("hud").classList.remove("hidden");
+  renderHud(); show("game"); nextIncident();
+}
+
+function nextIncident() {
+  current = deck.pop();
+  $("roundLabel").textContent = `🚨 Incident #${solved + stars + 1}`;
+  $("incTitle").textContent = current.t;
+  $("incDesc").textContent = current.d;
+  $("feedback").className = "feedback"; $("feedback").textContent = "";
+  $("nextBtn").classList.add("hidden");
+  const opts = shuffle([{ text: current.ok, right: true }, ...current.bad.map(b => ({ text: b, right: false }))]);
+  $("options").innerHTML = "";
+  opts.forEach(o => {
+    const b = document.createElement("button");
+    b.textContent = o.text; b.dataset.right = o.right;
+    b.onclick = () => answer(b, o.right);
+    $("options").appendChild(b);
+  });
+}
+
+function answer(btn, right) {
+  const btns = [...$("options").children];
+  btns.forEach(b => { b.disabled = true; if (b.dataset.right === "true") b.classList.add("correct"); });
+  const fb = $("feedback");
+  if (right) {
+    solved++;
+    fb.className = "feedback ok";
+    fb.innerHTML = `<b>✅ Incident resolved.</b> ${current.why}`;
+    renderHud();
+  } else {
+    stars++;
+    btn.classList.add("wrong");
+    fb.className = "feedback ko";
+    fb.innerHTML = `<b>❌ Wrong fix. +1 wanted star.</b> ${current.why}`;
+    renderHud(stars - 1);
+  }
+  const over = solved >= WIN_AT || stars >= MAX_STARS;
+  $("nextBtn").textContent = over ? "See result" : "Next incident";
+  $("nextBtn").classList.remove("hidden");
+  $("nextBtn").onclick = over ? end : nextIncident;
+}
+
+function end() {
+  const win = solved >= WIN_AT;
+  $("endBanner").className = "banner " + (win ? "win" : "lose");
+  $("endBanner").textContent = win ? "Mission Passed" : "Wasted";
+  $("endText").innerHTML = win
+    ? `Prod is stable. You fixed ${solved} incidents with ${stars} wanted star${stars === 1 ? "" : "s"}.<br><b style="color:#ffd23f">+ RESPECT</b>`
+    : `3 wanted stars. The CTO is on the call. 🚓<br>You fixed ${solved} incident${solved === 1 ? "" : "s"} before getting wasted.`;
+  show("end");
+}
+
+$("startBtn").onclick = start;
+$("againBtn").onclick = start;
+</script>
+</body>
+</html>
